@@ -40,7 +40,7 @@ road-match TCI.tif --window 3500 6400 600 600 --template 80 125 14 30 \
 ```
 
 `--window ROW COL H W` processes part of the scene, `--template ROW COL H W` is the sample
-inside that part (pixels). Raise `--threshold` for fewer, surer hits.
+inside that part (pixels, counted from the corner of the window). The image must have a CRS. Raise `--threshold` for fewer, surer hits.
 
 From Python:
 

@@ -107,3 +107,10 @@ def test_cli_needs_a_crs_and_hides_the_folder(tmp_path):
     assert main([str(tmp_path / "with.tif"), *args]) == 0
     found = json.loads((tmp_path / "o.geojson").read_text())["features"]
     assert found and found[0]["properties"]["source"] == "with.tif"
+
+
+def test_matching_is_not_greedy():
+    from road_match.evaluate import precision_recall
+    # the first detection is close to both references; greedy pairing steals the only match of the second
+    r = precision_recall([(1, 0), (2.8, 0)], [(2, 0), (0, 0)], tolerance=1.0)
+    assert r["tp"] == 2

@@ -5,7 +5,11 @@ import numpy as np
 
 
 def precision_recall(detected, reference, tolerance: float) -> dict:
-    """Greedy one-to-one matching of points within `tolerance` (same units as input)."""
+    """Greedy one-to-one matching of points within `tolerance` (same units as input).
+
+    `detected` may also be the result of detect(); the points are then (col, row) pixels.
+    """
+    detected = [(d.col, d.row) if hasattr(d, "col") else d for d in detected]
     det = np.asarray(detected, dtype=float).reshape(-1, 2)
     ref = np.asarray(reference, dtype=float).reshape(-1, 2)
     used = np.zeros(len(ref), dtype=bool)

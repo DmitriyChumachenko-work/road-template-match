@@ -2,6 +2,7 @@ import json
 
 import numpy as np
 import pytest
+import rasterio
 from rasterio.crs import CRS
 from rasterio.transform import from_origin
 
@@ -84,3 +85,25 @@ def test_cli(tmp_path):
     assert main([str(tif), "--template", "42", "20", "20", "20", "--threshold", "0.7",
                  "--min-distance", "15", "-o", str(out), "--preview", str(png)]) == 0
     assert json.loads(out.read_text())["features"] and png.exists()
+
+
+def test_precision_recall_takes_detections():
+    from road_match import Detection
+    assert precision_recall([Detection(row=5, col=9, score=0.9, angle=0)], [(9, 5)], 1)["tp"] == 1
+
+
+def test_cli_needs_a_crs_and_hides_the_folder(tmp_path):
+    import json
+    import pytest
+    rng = np.random.default_rng(0)
+    data = rng.integers(1, 255, (3, 60, 60)).astype("uint8")
+    for name, crs in (("with.tif", "EPSG:32642"), ("without.tif", None)):
+        with rasterio.open(tmp_path / name, "w", driver="GTiff", width=60, height=60, count=3, dtype="uint8", crs=crs,
+                           transform=rasterio.transform.from_origin(500000, 5600000, 10, 10)) as dst:
+            dst.write(data)
+    args = ["--template", "20", "20", "12", "12", "-o", str(tmp_path / "o.geojson")]
+    with pytest.raises(SystemExit):
+        main([str(tmp_path / "without.tif"), *args])
+    assert main([str(tmp_path / "with.tif"), *args]) == 0
+    found = json.loads((tmp_path / "o.geojson").read_text())["features"]
+    assert found and found[0]["properties"]["source"] == "with.tif"

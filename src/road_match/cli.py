@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -15,7 +16,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image", help="GeoTIFF (any CRS), e.g. Sentinel-2 TCI")
     p.add_argument("--template", nargs=4, type=int, required=True, metavar=("ROW", "COL", "H", "W"),
-                   help="sample window in pixels, cut from the same image")
+                   help="sample in pixels; with --window, counted from the corner of that window")
     p.add_argument("--window", nargs=4, type=int, metavar=("ROW", "COL", "H", "W"),
                    help="process only this part of the image")
     p.add_argument("--threshold", type=float, default=0.6)
@@ -35,8 +36,10 @@ def main(argv=None) -> int:
             data = src.read()
             transform = src.transform
         crs = src.crs
+    if crs is None:
+        p.error(f"{a.image} has no CRS, so detections cannot be placed on the map")
     dets = detect(data, tuple(a.template), a.threshold, a.min_distance, tuple(a.angles))
-    n = write_geojson(a.output, dets, transform, crs, source=a.image)
+    n = write_geojson(a.output, dets, transform, crs, source=Path(a.image).name)
     print(f"{n} detections -> {a.output}")
 
     if a.preview:
